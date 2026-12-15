@@ -1,0 +1,13 @@
+name: android-ci
+on:
+  push:
+    paths: ["android/**"]
+  pull_request:
+    paths: ["android/**"]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder
+        run: echo "Enable ./gradlew ktlintCheck test assembleDebug once android/ project exists"

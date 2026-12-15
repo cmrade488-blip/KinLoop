@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KinLoop update manifest",
+  "type": "object",
+  "required": ["version", "versionCode", "apkFile", "sha256", "signature"],
+  "properties": {
+    "version": { "type": "string" },
+    "versionCode": { "type": "integer" },
+    "apkFile": { "type": "string" },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "signature": { "type": "string", "description": "base64 Ed25519 over version|versionCode|sha256" },
+    "minSupportedCode": { "type": "integer" },
+    "rolloutPercent": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "notes": { "type": "string" }
+  }
+}

@@ -1,0 +1,49 @@
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Secrets (never commit)
+.env
+*.env
+!.env.example
+*.jks
+*.keystore
+*.pem
+*.key
+keystore.properties
+local.properties
+google-services.json
+firebase-adminsdk*.json
+secrets/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/app/release/
+*.apk
+*.aab
+.cxx/
+
+# Server
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.sqlite3
+
+# Web
+node_modules/
+web/dist/
+web/.next/
+
+# Infra
+infra/releases/*.apk
+infra/tiles/*.mbtiles
+backups/
+*.log

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "KinLoop location update",
+  "type": "object",
+  "required": ["deviceId", "lat", "lng", "accuracyM", "recordedAt"],
+  "properties": {
+    "deviceId": { "type": "string", "format": "uuid" },
+    "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+    "lng": { "type": "number", "minimum": -180, "maximum": 180 },
+    "accuracyM": { "type": "number" },
+    "speedMps": { "type": "number" },
+    "battery": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "charging": { "type": "boolean" },
+    "network": { "type": "string" },
+    "recordedAt": { "type": "string", "format": "date-time" }
+  }
+}

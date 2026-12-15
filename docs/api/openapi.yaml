@@ -1,0 +1,54 @@
+openapi: 3.1.0
+info:
+  title: KinLoop API
+  version: 0.0.1
+servers:
+  - url: https://api.example.com/api/v1
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /auth/signup:
+    post:
+      summary: Create an account (verification code is sent)
+      responses:
+        "201": { description: Created }
+  /auth/login:
+    post:
+      summary: Log in, returns access and refresh tokens
+      responses:
+        "200": { description: OK }
+  /devices:
+    post:
+      summary: Register a device (idempotent)
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema: { type: string }
+      responses:
+        "200": { description: Existing device returned }
+        "201": { description: Device created }
+  /locations:
+    post:
+      summary: Upload a location (device-signed)
+      responses:
+        "202": { description: Accepted }
+  /devices/{id}/commands:
+    post:
+      summary: Send a command (locate, ring)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "202": { description: Command queued }
+        "403": { description: Not allowed by visibility rules }
+  /updates/manifest:
+    get:
+      summary: Signed update manifest
+      responses:
+        "200": { description: OK }

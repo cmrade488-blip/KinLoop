@@ -69,4 +69,4 @@ Android: open `android/` in Android Studio.
 
 ## Status
 
-Planning and scaffolding. No production code yet.
+Milestone 0 (foundations) done: server skeleton and Android shell. Next: M1 identity. See `docs/dev/backlog.md`.

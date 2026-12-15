@@ -1,20 +1,27 @@
-# Backlog (seed)
+# Backlog
 
-## M0 Foundations
-- [ ] Create Android project (Compose, Hilt, ktlint)
-- [ ] Server skeleton, Alembic, settings, logging
-- [ ] CI enabled for server and android
+## M0 Foundations (done)
+- [x] Server skeleton: settings, JSON logging, async DB session, Alembic, health and readiness
+- [x] Server CI: ruff, black, mypy, pytest
+- [x] Android project: Compose, Hilt, Retrofit, ktlint, health-check home screen
+- [x] Android CI: ktlint, unit tests, assembleDebug (needs Gradle wrapper committed)
+- [ ] Generate and commit the Gradle wrapper
+- [ ] Run the app on a real phone against a local server
 
 ## M1 Identity
-- [ ] Signup, OTP verify, login, refresh rotation
-- [ ] Device registration with Keystore keys
-- [ ] Request signing interceptor
+- [ ] User model and migration (UUID, email/phone unique, Argon2id hash)
+- [ ] Signup, OTP verify, login, refresh rotation with reuse detection
+- [ ] Device model and idempotent registration
+- [ ] Android: Keystore key pair, request-signing interceptor, certificate pinning
+- [ ] Android: signup/login screens, secure token storage
+- [ ] Rate limiting on auth endpoints
 
 ## M2 Sharing
 - [ ] Circle, Membership, Invite models and endpoints
 - [ ] Grant flow (invite, accept, revoke)
 - [ ] Visibility service plus full test matrix
 - [ ] Consent screen and API
+- [ ] Audit log
 
 ## M3 Live map
 - [ ] Foreground service and adaptive tracking

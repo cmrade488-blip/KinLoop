@@ -14,11 +14,11 @@ private val DarkColors = darkColorScheme(primary = Color(0xFF5BD6A0))
 
 @Composable
 fun KinLoopTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
+  darkTheme: Boolean = isSystemInDarkTheme(),
+  content: @Composable () -> Unit,
 ) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        content = content,
-    )
+  MaterialTheme(
+    colorScheme = if (darkTheme) DarkColors else LightColors,
+    content = content,
+  )
 }

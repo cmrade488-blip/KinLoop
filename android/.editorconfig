@@ -1,0 +1,6 @@
+# Android module config, layered on top of the repo root .editorconfig.
+# Compose style requires @Composable function names to be PascalCase
+# (HomeScreen, KinLoopTheme), which ktlint's function-naming rule would reject.
+# This uses the rule's own documented exemption property; the rule stays enabled.
+[*.{kt,kts}]
+ktlint_function_naming_ignore_when_annotated_with = Composable

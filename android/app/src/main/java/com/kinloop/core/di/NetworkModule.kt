@@ -18,38 +18,38 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    @Provides
-    @Singleton
-    fun json(): Json = Json { ignoreUnknownKeys = true }
+  @Provides
+  @Singleton
+  fun json(): Json = Json { ignoreUnknownKeys = true }
 
-    @Provides
-    @Singleton
-    fun okHttp(): OkHttpClient {
-        val builder =
-            OkHttpClient.Builder()
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
-        if (BuildConfig.DEBUG) {
-            // BASIC only: never log bodies (they will contain locations and tokens).
-            builder.addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
-        }
-        // TODO(M1): certificate pinning and auth/device-signature interceptors.
-        return builder.build()
+  @Provides
+  @Singleton
+  fun okHttp(): OkHttpClient {
+    val builder =
+      OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
+    if (BuildConfig.DEBUG) {
+      // BASIC only: never log bodies (they will contain locations and tokens).
+      builder.addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
     }
+    // TODO(M1): certificate pinning and auth/device-signature interceptors.
+    return builder.build()
+  }
 
-    @Provides
-    @Singleton
-    fun retrofit(
-        client: OkHttpClient,
-        json: Json,
-    ): Retrofit =
-        Retrofit.Builder()
-            .baseUrl(BuildConfig.API_BASE_URL)
-            .client(client)
-            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-            .build()
+  @Provides
+  @Singleton
+  fun retrofit(
+    client: OkHttpClient,
+    json: Json,
+  ): Retrofit =
+    Retrofit.Builder()
+      .baseUrl(BuildConfig.API_BASE_URL)
+      .client(client)
+      .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+      .build()
 
-    @Provides
-    @Singleton
-    fun healthApi(retrofit: Retrofit): HealthApi = retrofit.create(HealthApi::class.java)
+  @Provides
+  @Singleton
+  fun healthApi(retrofit: Retrofit): HealthApi = retrofit.create(HealthApi::class.java)
 }

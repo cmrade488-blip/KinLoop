@@ -18,25 +18,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun HomeScreen(vm: HomeViewModel = hiltViewModel()) {
-    val status by vm.status.collectAsStateWithLifecycle()
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("KinLoop", style = MaterialTheme.typography.displaySmall)
-            Text("Your people, in the loop.", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text =
-                    when (val s = status) {
-                        ServerStatus.Checking -> "Checking server..."
-                        is ServerStatus.Online -> "Server online (v${s.version ?: "?"})"
-                        is ServerStatus.Offline -> "Server unreachable: ${s.reason}"
-                    },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Button(onClick = vm::check) { Text("Retry") }
-        }
+  val status by vm.status.collectAsStateWithLifecycle()
+  Surface(modifier = Modifier.fillMaxSize()) {
+    Column(
+      modifier = Modifier.fillMaxSize().padding(24.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text("KinLoop", style = MaterialTheme.typography.displaySmall)
+      Text("Your people, in the loop.", style = MaterialTheme.typography.bodyLarge)
+      Text(
+        text =
+          when (val s = status) {
+            ServerStatus.Checking -> "Checking server..."
+            is ServerStatus.Online -> "Server online (v${s.version ?: "?"})"
+            is ServerStatus.Offline -> "Server unreachable: ${s.reason}"
+          },
+        style = MaterialTheme.typography.bodyMedium,
+      )
+      Button(onClick = vm::check) { Text("Retry") }
     }
+  }
 }

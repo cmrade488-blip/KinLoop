@@ -5,11 +5,11 @@ import retrofit2.http.GET
 
 @Serializable
 data class HealthResponse(
-    val status: String,
-    val version: String? = null,
+  val status: String,
+  val version: String? = null,
 )
 
 interface HealthApi {
-    @GET("health")
-    suspend fun health(): HealthResponse
+  @GET("health")
+  suspend fun health(): HealthResponse
 }

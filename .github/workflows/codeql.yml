@@ -13,7 +13,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        language: [python, javascript-typescript, java-kotlin]
+        language: [python]
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3

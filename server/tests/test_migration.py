@@ -44,7 +44,12 @@ async def _table_names(engine: AsyncEngine) -> set[str]:
 async def test_migration_up_then_down_then_up_again() -> None:
     """Upgrade, downgrade and re-upgrade against a freshly created empty database."""
     settings = get_settings()
-    migration_url = str(make_url(settings.database_url).set(database=MIGRATION_DB))
+    # str(URL) hides the password (renders "***"); render_as_string keeps it.
+    migration_url = (
+        make_url(settings.database_url)
+        .set(database=MIGRATION_DB)
+        .render_as_string(hide_password=False)
+    )
 
     admin = await asyncpg.connect(**_admin_params(settings.database_url))
     try:

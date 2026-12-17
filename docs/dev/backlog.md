@@ -11,7 +11,7 @@
 ## M1 Identity
 - [x] User model and migration (UUID, email/phone unique, Argon2id hash)
 - [x] Signup, OTP verify, login, refresh rotation with reuse detection
-- [ ] Device model and idempotent registration
+- [x] Device model and idempotent registration
 - [ ] Android: Keystore key pair, request-signing interceptor, certificate pinning
 - [ ] Android: signup/login screens, secure token storage
 - [x] Rate limiting on auth endpoints

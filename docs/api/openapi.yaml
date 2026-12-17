@@ -122,13 +122,124 @@ paths:
   /devices:
     post:
       summary: Register a device (idempotent)
+      description: >
+        Requires a proof-of-possession signature: the request must be signed by the
+        private key matching `public_key` in the body. Retrying with the same
+        `Idempotency-Key`, or with the same `device_id` and `public_key`, returns the
+        existing device with 200; a conflicting `device_id` or `public_key` returns 409.
+      security:
+        - bearerAuth: []
       parameters:
         - in: header
           name: Idempotency-Key
-          schema: { type: string }
+          schema: { type: string, maxLength: 128 }
+          description: Optional; honoured for 24 hours.
+        - $ref: "#/components/parameters/DeviceIdHeader"
+        - $ref: "#/components/parameters/TimestampHeader"
+        - $ref: "#/components/parameters/NonceHeader"
+        - $ref: "#/components/parameters/SignatureHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceCreateRequest" }
       responses:
-        "200": { description: Existing device returned }
-        "201": { description: Device created }
+        "201":
+          description: Device created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceResponse" }
+        "200":
+          description: Existing device returned (idempotent retry)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceResponse" }
+        "401":
+          description: Missing or invalid proof-of-possession signature
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409": { $ref: "#/components/responses/DeviceConflict" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    get:
+      summary: List the current user's devices
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Devices owned by the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [devices]
+                properties:
+                  devices:
+                    type: array
+                    items: { $ref: "#/components/schemas/DeviceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /devices/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      summary: Rename a device or update fcm_token/app_version
+      description: >
+        Requires a signed request (X-Device-Id/X-Timestamp/X-Nonce/X-Signature).
+        Owner only; another user's device answers 404.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/DeviceIdHeader"
+        - $ref: "#/components/parameters/TimestampHeader"
+        - $ref: "#/components/parameters/NonceHeader"
+        - $ref: "#/components/parameters/SignatureHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DeviceUpdateRequest" }
+      responses:
+        "200":
+          description: Updated device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceResponse" }
+        "401":
+          description: invalid_device_signature (uniform for every scheme failure)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403":
+          description: device_revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: device_not_found (unknown or not owned by the caller)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      summary: Revoke a device (owner only, idempotent)
+      description: Sets `revoked_at` and revokes every refresh token issued for the device.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Revoked device
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DeviceResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: device_not_found (unknown or not owned by the caller)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /locations:
     post:
       summary: Upload a location (device-signed)
@@ -156,6 +267,31 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    DeviceIdHeader:
+      in: header
+      name: X-Device-Id
+      required: true
+      schema: { type: string, format: uuid }
+      description: Device UUID; must match the device_id in the body on registration.
+    TimestampHeader:
+      in: header
+      name: X-Timestamp
+      required: true
+      schema: { type: string }
+      description: Unix seconds, must be within +/-300 s of server time.
+    NonceHeader:
+      in: header
+      name: X-Nonce
+      required: true
+      schema: { type: string }
+      description: base64url of 16+ random bytes, single use (replay window 600 s).
+    SignatureHeader:
+      in: header
+      name: X-Signature
+      required: true
+      schema: { type: string }
+      description: base64 DER ECDSA P-256 / SHA-256 signature of the canonical string.
   schemas:
     StatusResponse:
       type: object
@@ -187,6 +323,14 @@ components:
       properties:
         email: { type: string, format: email }
         password: { type: string, minLength: 1, maxLength: 128 }
+        device_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: >
+            Optional. Links the issued refresh tokens to this device when it exists,
+            belongs to the caller and is not revoked - so revoking the device
+            revokes those tokens. Ignored otherwise.
     RefreshRequest:
       type: object
       required: [refresh_token]
@@ -209,6 +353,42 @@ components:
         id: { type: string, format: uuid }
         email: { type: string, format: email }
         display_name: { type: string }
+    DeviceCreateRequest:
+      type: object
+      required: [device_id, name, public_key, platform, app_version]
+      properties:
+        device_id:
+          type: string
+          format: uuid
+          description: App-generated UUID; the server never mints it.
+        name: { type: string, minLength: 1, maxLength: 80 }
+        public_key:
+          type: string
+          minLength: 1
+          maxLength: 512
+          description: base64 of the DER SubjectPublicKeyInfo (ECDSA P-256).
+        platform: { type: string, minLength: 1, maxLength: 32 }
+        app_version: { type: string, minLength: 1, maxLength: 32 }
+        fcm_token: { type: string, maxLength: 512, nullable: true }
+    DeviceUpdateRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80, nullable: true }
+        fcm_token: { type: string, maxLength: 512, nullable: true }
+        app_version: { type: string, minLength: 1, maxLength: 32, nullable: true }
+    DeviceResponse:
+      type: object
+      required: [id, name, public_key, platform, app_version, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        public_key: { type: string }
+        platform: { type: string }
+        app_version: { type: string }
+        fcm_token: { type: string, nullable: true }
+        last_seen_at: { type: string, format: date-time, nullable: true }
+        revoked_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
     Error:
       type: object
       required: [error]
@@ -222,6 +402,11 @@ components:
   responses:
     ValidationError:
       description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    DeviceConflict:
+      description: device_id or public_key already used by a different device
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }

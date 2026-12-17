@@ -20,7 +20,7 @@ from app.core.config import Settings, get_settings
 from app.db import dispose_engine, get_engine
 from app.main import create_app
 
-_TABLES = '"refresh_tokens", "email_verifications", "users"'
+_TABLES = '"audit_logs", "devices", "refresh_tokens", "email_verifications", "users"'
 _MIGRATE_HINT = (
     "Test database has no schema. Run `alembic upgrade head` in server/ first "
     "(server-ci runs migrations before pytest)."
@@ -71,8 +71,8 @@ async def reset_state() -> AsyncIterator[None]:
     except OperationalError as exc:
         raise RuntimeError(_MIGRATE_HINT) from exc
     redis = await get_redis()
-    async for key in redis.scan_iter(match="rl:*"):
-        await redis.delete(key)
+    # Rate-limit counters, signature nonces and idempotency keys all live here.
+    await redis.flushdb()
     yield
     await close_redis()
     await dispose_engine()

@@ -31,4 +31,27 @@ Group key endpoints (wrap, rotate), rollout admin, `/conversations`, `/messages`
 - Errors: `{ "error": { "code": "...", "message": "..." } }`
 - Pagination: cursor based
 - Idempotency: `Idempotency-Key` header on registration and command creation
-- Rate limit headers on every response
+- Rate limit headers on every response; `429` responses carry `Retry-After`
+
+## Auth (implemented, M1 slice 1)
+
+All bodies are JSON. Rate limits are fixed windows in Redis, keyed per IP and per
+email (`429` + `Retry-After`).
+
+| Endpoint | Success | Failure |
+|---|---|---|
+| `POST /auth/signup` | `202 {"status":"pending_verification"}` — identical for new and existing addresses | `422` weak password / bad input, `429` |
+| `POST /auth/verify` | `200 {"status":"verified"}` | `400 {"error":{"code":"invalid_code",...}}` for wrong/expired/exhausted/unknown — one shape |
+| `POST /auth/login` | `200 {"access_token","refresh_token","expires_in","token_type"}` | `401 {"error":{"code":"invalid_credentials",...}}` — identical for unknown email, wrong password, unverified, disabled |
+| `POST /auth/refresh` | `200` new token pair (rotation) | `401 {"error":{"code":"invalid_refresh_token",...}}`; replaying a spent token revokes the whole family |
+| `POST /auth/logout` | `200 {"status":"logged_out"}` — idempotent, revokes the family | `422` bad body |
+| `GET /users/me` | `200 {"id","email","display_name"}` | `401` with `WWW-Authenticate: Bearer` |
+
+Details:
+
+- Passwords: Argon2id, policy is 10-128 characters and not whitespace-only.
+- Access token: JWT HS256, 15 minutes, `sub` = user id, `type: "access"`.
+- Refresh token: opaque 384-bit value, 30 days, stored as SHA-256, single-use and
+  rotated on every refresh; reuse of a spent token revokes its `family_id`.
+- Verification code: 6 digits, SHA-256 at rest, 10 minute lifetime, 5 attempts,
+  single use. Signup never reveals whether an address already exists.

@@ -15,6 +15,12 @@ dependencies = [
   "pydantic>=2.7",
   "pydantic-settings>=2.3",
   "redis>=5.0",
+  # Password hashing: Argon2id is the milestone-1 decision (docs/security/crypto-design.md).
+  "argon2-cffi>=24.2",
+  # JWT encoding/decoding for the15-minute access token (HS256).
+  "pyjwt>=2.9",
+  # RFC-5322 email validation for the signup/login identifier (pydantic EmailStr).
+  "email-validator>=2.2",
 ]
 
 [project.optional-dependencies]

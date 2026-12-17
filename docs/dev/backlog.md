@@ -9,12 +9,12 @@
 - [ ] Run the app on a real phone against a local server
 
 ## M1 Identity
-- [ ] User model and migration (UUID, email/phone unique, Argon2id hash)
-- [ ] Signup, OTP verify, login, refresh rotation with reuse detection
+- [x] User model and migration (UUID, email/phone unique, Argon2id hash)
+- [x] Signup, OTP verify, login, refresh rotation with reuse detection
 - [ ] Device model and idempotent registration
 - [ ] Android: Keystore key pair, request-signing interceptor, certificate pinning
 - [ ] Android: signup/login screens, secure token storage
-- [ ] Rate limiting on auth endpoints
+- [x] Rate limiting on auth endpoints
 
 ## M2 Sharing
 - [ ] Circle, Membership, Invite models and endpoints

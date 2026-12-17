@@ -5,7 +5,22 @@ from datetime import UTC, datetime
 from typing import Any
 
 # Never log coordinates, tokens or passwords. Keys below are redacted if ever passed as extras.
-_SENSITIVE = {"lat", "lng", "latitude", "longitude", "password", "token", "authorization", "secret"}
+_SENSITIVE = {
+    "lat",
+    "lng",
+    "latitude",
+    "longitude",
+    "password",
+    "token",
+    "authorization",
+    "secret",
+    "access_token",
+    "refresh_token",
+    "code",
+    "password_hash",
+    "code_hash",
+    "token_hash",
+}
 _RESERVED = set(logging.LogRecord("", 0, "", 0, "", None, None).__dict__) | {"message", "asctime"}
 
 

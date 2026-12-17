@@ -7,6 +7,33 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+asyncpg://kinloop:kinloop_ci_only@localhost:5432/kinloop_test
+      REDIS_URL: redis://localhost:6379/0
+      JWT_SECRET: ci-only-jwt-secret-0123456789abcdef0123456789abcdef
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kinloop
+          POSTGRES_PASSWORD: kinloop_ci_only
+          POSTGRES_DB: kinloop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: server
@@ -21,4 +48,6 @@ jobs:
       - run: ruff check .
       - run: black --check .
       - run: mypy app
+      # The schema must exist before pytest: tests run against real PostgreSQL/Redis.
+      - run: alembic upgrade head
       - run: pytest

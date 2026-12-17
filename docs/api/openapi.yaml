@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: KinLoop API
-  version: 0.0.1
+  version: 0.1.0
 servers:
   - url: https://api.example.com/api/v1
 paths:
@@ -9,18 +9,116 @@ paths:
     get:
       summary: Health check
       responses:
-        "200":
-          description: OK
+        "200": { description: OK }
   /auth/signup:
     post:
-      summary: Create an account (verification code is sent)
+      summary: Create an account and send a verification code
+      description: >
+        Always answers 202 with the same body, whether or not the address already
+        exists (no account enumeration). A code is only ever sent to the mailbox
+        that owns the address. Accounts that are already verified or disabled are
+        left untouched and receive no mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignupRequest" }
       responses:
-        "201": { description: Created }
+        "202":
+          description: Verification code sent (or re-sent)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/verify:
+    post:
+      summary: Consume the 6-digit email verification code
+      description: >
+        Single-use code, 10 minute lifetime, 5 attempts. Wrong, expired, exhausted
+        and unknown-address attempts all return the same error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VerifyRequest" }
+      responses:
+        "200":
+          description: Email verified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "400": { $ref: "#/components/responses/InvalidCode" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
   /auth/login:
     post:
-      summary: Log in, returns access and refresh tokens
+      summary: Exchange credentials for an access and refresh token
+      description: >
+        Unknown address, wrong password, unverified and disabled accounts all
+        return one identical 401 response.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
       responses:
-        "200": { description: OK }
+        "200":
+          description: Token pair
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "401": { $ref: "#/components/responses/InvalidCredentials" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/refresh:
+    post:
+      summary: Rotate the refresh token
+      description: >
+        The presented refresh token is invalidated and replaced. Replaying a spent
+        token revokes the whole token family, including the newest token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: New token pair
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TokenResponse" }
+        "401": { $ref: "#/components/responses/InvalidRefreshToken" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /auth/logout:
+    post:
+      summary: Revoke the whole refresh-token family
+      description: Idempotent; an unknown token also answers 200.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefreshRequest" }
+      responses:
+        "200":
+          description: Family revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StatusResponse" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /users/me:
+    get:
+      summary: Profile of the authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /devices:
     post:
       summary: Register a device (idempotent)
@@ -52,3 +150,107 @@ paths:
       summary: Signed update manifest
       responses:
         "200": { description: OK }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    StatusResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          examples: [pending_verification, verified, logged_out]
+    SignupRequest:
+      type: object
+      required: [email, password, display_name]
+      properties:
+        email: { type: string, format: email, maxLength: 320 }
+        password:
+          type: string
+          minLength: 10
+          maxLength: 128
+          description: 10-128 characters, not whitespace-only (no other rules).
+        display_name: { type: string, minLength: 1, maxLength: 80 }
+    VerifyRequest:
+      type: object
+      required: [email, code]
+      properties:
+        email: { type: string, format: email }
+        code: { type: string, pattern: "^[0-9]{6}$" }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 1, maxLength: 128 }
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token: { type: string, minLength: 1, maxLength: 512 }
+    TokenResponse:
+      type: object
+      required: [access_token, refresh_token, expires_in, token_type]
+      properties:
+        access_token: { type: string, description: "JWT (HS256), 15 minutes" }
+        refresh_token:
+          type: string
+          description: Opaque, 30 days, single-use (rotated on every refresh)
+        expires_in: { type: integer, description: Access token lifetime in seconds }
+        token_type: { type: string, enum: [bearer] }
+    UserResponse:
+      type: object
+      required: [id, email, display_name]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        display_name: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+  responses:
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    InvalidCredentials:
+      description: Identical response for unknown address, wrong password, unverified and disabled accounts
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    InvalidCode:
+      description: Wrong, expired or exhausted verification code (also for unknown addresses)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    InvalidRefreshToken:
+      description: Unknown, expired, revoked or already-rotated refresh token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Missing, malformed or expired access token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Per-IP or per-email rate limit exceeded
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying
+          schema: { type: integer }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

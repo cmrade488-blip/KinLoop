@@ -1,3 +1,6 @@
 from app.models.base import Base
+from app.models.email_verification import EmailVerification
+from app.models.refresh_token import RefreshToken
+from app.models.user import User
 
-__all__ = ["Base"]
+__all__ = ["Base", "EmailVerification", "RefreshToken", "User"]

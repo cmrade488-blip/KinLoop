@@ -21,6 +21,30 @@ class Settings(BaseSettings):
     access_token_minutes: int = 15
     refresh_token_days: int = 30
 
+    # Email verification codes (OTP)
+    otp_ttl_minutes: int = 10
+    otp_max_attempts: int = 5
+
+    # Email delivery: "console" logs the code at DEBUG in dev only, "smtp" sends mail.
+    email_backend: str = "console"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = Field(default="", repr=False)
+    smtp_from: str = "KinLoop <no-reply@kinloop.local>"
+    smtp_starttls: bool = True
+
+    # Rate limiting (Redis, fixed window). Keyed per IP and per email.
+    rate_limit_enabled: bool = True
+    rate_limit_window_seconds: int = 3600
+    rate_limit_signup_ip: int = 10
+    rate_limit_signup_email: int = 5
+    rate_limit_login_ip: int = 20
+    rate_limit_login_email: int = 10
+    rate_limit_verify_ip: int = 30
+    rate_limit_verify_email: int = 15
+    rate_limit_refresh_ip: int = 60
+
     fcm_credentials_path: str = "./secrets/fcm.json"
     update_manifest_dir: str = "./releases"
     location_retention_days: int = 30

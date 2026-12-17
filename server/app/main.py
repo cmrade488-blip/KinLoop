@@ -6,7 +6,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response
 
 from app.api import health
+from app.api.deps import close_redis
+from app.api.v1 import api_router
 from app.core.config import get_settings
+from app.core.errors import register_exception_handlers
 from app.core.logging import configure_logging
 from app.db import dispose_engine
 
@@ -19,6 +22,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     configure_logging(settings.log_level)
     log.info("starting", extra={"env": settings.app_env, "version": settings.app_version})
     yield
+    await close_redis()
     await dispose_engine()
     log.info("stopped")
 
@@ -46,6 +50,8 @@ def create_app() -> FastAPI:
         return response
 
     app.include_router(health.router)
+    app.include_router(api_router)
+    register_exception_handlers(app)
     return app
 
 

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kinloop.local/schemas/auth-token-pair.schema.json",
+  "title": "Auth token pair",
+  "description": "Response body of POST /api/v1/auth/login and POST /api/v1/auth/refresh.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["access_token", "refresh_token", "expires_in", "token_type"],
+  "properties": {
+    "access_token": {
+      "type": "string",
+      "description": "JWT (HS256) access token, valid for ACCESS_TOKEN_MINUTES (15)."
+    },
+    "refresh_token": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Opaque refresh token, valid for REFRESH_TOKEN_DAYS (30). Single-use: it is rotated on every refresh and a spent token must never be sent again."
+    },
+    "expires_in": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Access token lifetime in seconds."
+    },
+    "token_type": {
+      "type": "string",
+      "const": "bearer"
+    }
+  }
+}

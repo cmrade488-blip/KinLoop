@@ -5,6 +5,8 @@
 | Entity | Key fields |
 |---|---|
 | `User` | id (UUID), email or phone (unique), password_hash (Argon2id), display_name, avatar, created_at |
+| `EmailVerification` | id (UUID), user_id FK, code_hash (SHA-256), attempts, expires_at, used_at, created_at |
+| `RefreshToken` | id (UUID), user_id FK, family_id, token_hash (SHA-256, unique), device_id, expires_at, used_at, revoked_at, created_at |
 | `Device` | id (UUID from app), user_id, name, public_key, fcm_token, platform, app_version, last_seen, revoked_at |
 | `Circle` | id, name, type (family or friends), owner_id |
 | `Membership` | user_id, circle_id, role (owner, admin, member), sharing_state, precision |
@@ -25,6 +27,7 @@
 - Foreign keys everywhere, soft-revoke rather than delete for Device and Grant
 - Idempotency keys on registration and command creation
 - Location rows partitioned by month once history is enabled (v2)
+- Email verification codes and refresh tokens are stored as SHA-256 hashes and are single-use; refresh tokens rotate on every use and share a `family_id`, and presenting a spent token revokes the whole family
 
 ## Scopes (Grant)
 

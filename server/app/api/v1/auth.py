@@ -69,7 +69,13 @@ async def login(
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
     """Exchange credentials for an access and refresh token. One generic failure."""
-    pair = await auth_service.login(session, settings, email=body.email, password=body.password)
+    pair = await auth_service.login(
+        session,
+        settings,
+        email=body.email,
+        password=body.password,
+        device_id=body.device_id,
+    )
     if pair is None:
         raise ApiError(401, "invalid_credentials", "Invalid email or password.")
     return TokenResponse(

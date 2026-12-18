@@ -29,6 +29,11 @@ android {
     versionCode = 1
     versionName = "0.1.0"
     buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
+    // Comma-separated "host:sha256/..." pins, e.g. from local.properties: cert.pins=...
+    // Release builds refuse to start when empty (fail closed); see docs/security/certificate-pinning.md.
+    val certPins = localProps.getProperty("cert.pins", "")
+    buildConfigField("String", "CERT_PINS", "\"$certPins\"")
+    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
   buildTypes {
@@ -79,6 +84,14 @@ dependencies {
   implementation(libs.okhttp.logging)
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.kotlinx.coroutines.android)
+  // Encrypted token persistence: ciphertext in DataStore, AES-GCM key in Keystore.
+  implementation(libs.androidx.datastore.preferences)
 
   testImplementation(libs.junit)
+  testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.mockwebserver)
+
+  androidTestImplementation(libs.junit)
+  androidTestImplementation(libs.androidx.test.ext.junit)
+  androidTestImplementation(libs.androidx.test.runner)
 }

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from app.core.config import get_settings
 
 MIGRATION_DB = "kinloop_migration_test"
-APP_TABLES = ("users", "email_verifications", "refresh_tokens")
+APP_TABLES = ("users", "email_verifications", "refresh_tokens", "devices", "audit_logs")
 _ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
 

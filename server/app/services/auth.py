@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
-from app.models import EmailVerification, RefreshToken, User
+from app.models import Device, EmailVerification, RefreshToken, User
 from app.services import otp, passwords, tokens
 from app.services.email import EmailSender, OutgoingEmail
 
@@ -174,6 +174,7 @@ async def login(
     *,
     email: str,
     password: str,
+    device_id: uuid.UUID | None = None,
 ) -> TokenPair | None:
     """Issue a token pair, or None for every failure (unknown, wrong, unverified, disabled)."""
     user = await get_user_by_email(session, email)
@@ -184,7 +185,7 @@ async def login(
         return None
     if user.email_verified_at is None or user.disabled_at is not None:
         return None
-    return await _issue_token_pair(session, settings, user, device_id=None)
+    return await _issue_token_pair(session, settings, user, device_id=device_id)
 
 
 async def rotate_refresh_token(
@@ -258,13 +259,20 @@ async def _issue_token_pair(
     *,
     device_id: uuid.UUID | None,
 ) -> TokenPair:
+    # Only link a device that exists, belongs to this user and is not revoked;
+    # anything else simply leaves the tokens unlinked (no new failure mode for login).
+    linked_device: uuid.UUID | None = None
+    if device_id is not None:
+        device = await session.get(Device, device_id)
+        if device is not None and device.user_id == user.id and device.revoked_at is None:
+            linked_device = device.id
     raw, digest = tokens.generate_refresh_token()
     session.add(
         RefreshToken(
             user_id=user.id,
             family_id=uuid.uuid4(),
             token_hash=digest,
-            device_id=device_id,
+            device_id=linked_device,
             expires_at=datetime.now(UTC) + timedelta(days=settings.refresh_token_days),
         )
     )

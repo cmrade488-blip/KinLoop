@@ -7,7 +7,7 @@
 | `User` | id (UUID), email or phone (unique), password_hash (Argon2id), display_name, avatar, created_at |
 | `EmailVerification` | id (UUID), user_id FK, code_hash (SHA-256), attempts, expires_at, used_at, created_at |
 | `RefreshToken` | id (UUID), user_id FK, family_id, token_hash (SHA-256, unique), device_id, expires_at, used_at, revoked_at, created_at |
-| `Device` | id (UUID from app), user_id, name, public_key, fcm_token, platform, app_version, last_seen, revoked_at |
+| `Device` | id (UUID from app), user_id, name, public_key (unique), platform, app_version, fcm_token, last_seen_at, revoked_at, created_at |
 | `Circle` | id, name, type (family or friends), owner_id |
 | `Membership` | user_id, circle_id, role (owner, admin, member), sharing_state, precision |
 | `Invite` | code_hash, circle_id, expires_at, max_uses, uses, created_by, revoked_at |
@@ -28,6 +28,9 @@
 - Idempotency keys on registration and command creation
 - Location rows partitioned by month once history is enabled (v2)
 - Email verification codes and refresh tokens are stored as SHA-256 hashes and are single-use; refresh tokens rotate on every use and share a `family_id`, and presenting a spent token revokes the whole family
+- Device registration is idempotent: `Idempotency-Key` is remembered in Redis for 24 h and `device_id`/`public_key` are unique, so a retry returns the original row and a conflict answers 409
+- Refresh tokens issued at login carry `device_id` when the caller names a valid device; revoking the device revokes those tokens
+- `audit_logs` records device register, revoke and failed signature attempts (actor, action, target, at, ip) - never request bodies or key material
 
 ## Scopes (Grant)
 

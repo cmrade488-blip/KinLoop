@@ -1,8 +1,9 @@
-"""Shared FastAPI dependencies: database session, Redis, auth and rate limiting."""
+"""Shared FastAPI dependencies: database session, Redis, auth, rate limiting and device signing."""
 
 import json
+import uuid
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, NoReturn
 
 from fastapi import Depends, Request
 from redis.asyncio import Redis
@@ -11,15 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.errors import ApiError
 from app.db import get_session
-from app.models import User
+from app.models import Device, User
+from app.services import audit, signing
 from app.services.auth import normalise_email
 from app.services.email import EmailSender, build_email_sender
 from app.services.rate_limit import hit
+from app.services.signing import SignatureError, verify_signed_request
 from app.services.tokens import InvalidAccessToken, decode_access_token
 
 _BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
 # Not a secret: the shared error text for rejected access tokens.
 _INVALID_TOKEN_MESSAGE = "Invalid or expired access token."  # noqa: S105
+_DEVICE_SIGNATURE_CODE = "invalid_device_signature"
 
 _redis: Redis | None = None
 
@@ -137,3 +141,107 @@ async def _email_from_body(request: Request) -> str | None:
     if not isinstance(email, str) or not email.strip():
         return None
     return normalise_email(email)
+
+
+def client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def request_path_with_query(request: Request) -> str:
+    """PATH_WITH_QUERY exactly as it must appear in the signed string."""
+    query = request.url.query
+    return request.url.path + (f"?{query}" if query else "")
+
+
+async def reject_signature_failure(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    target_device_id: uuid.UUID | None,
+    ip: str,
+    error: SignatureError,
+) -> NoReturn:
+    """Audit a failed signature attempt and answer with the uniform 401."""
+    await audit.record(
+        session,
+        actor_user_id=user_id,
+        action="device.sign_failed",
+        target_device_id=target_device_id,
+        ip=ip,
+    )
+    raise ApiError(401, _DEVICE_SIGNATURE_CODE, error.message)
+
+
+async def require_device(
+    request: Request,
+    user: User = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+    session: AsyncSession = Depends(get_session),
+    redis: Redis = Depends(get_redis),
+) -> Device:
+    """Validate X-Device-Id/X-Timestamp/X-Nonce/X-Signature and return the device.
+
+    Rejects unknown or foreign devices (404, no IDOR), revoked devices (403), and
+    every signature-scheme failure (401, uniform) - each rejection is audited.
+    """
+    ip = client_ip(request)
+    raw_device_id = request.headers.get("X-Device-Id", "")
+    try:
+        device_uuid: uuid.UUID | None = uuid.UUID(raw_device_id)
+    except ValueError:
+        device_uuid = None
+    if device_uuid is None:
+        await reject_signature_failure(
+            session,
+            user_id=user.id,
+            target_device_id=None,
+            ip=ip,
+            error=SignatureError("headers", "Missing or malformed X-Device-Id header."),
+        )
+
+    device = await session.get(Device, device_uuid)
+    if device is None or device.user_id != user.id:
+        await audit.record(
+            session,
+            actor_user_id=user.id,
+            action="device.sign_failed",
+            target_device_id=device.id if device is not None else None,
+            ip=ip,
+        )
+        raise ApiError(404, "device_not_found", "Device not found.")
+    if device.revoked_at is not None:
+        await audit.record(
+            session,
+            actor_user_id=user.id,
+            action="device.sign_failed",
+            target_device_id=device.id,
+            ip=ip,
+        )
+        raise ApiError(403, "device_revoked", "This device has been revoked.")
+
+    try:
+        await verify_signed_request(
+            redis=redis,
+            public_key_b64=device.public_key,
+            method=request.method,
+            path_with_query=request_path_with_query(request),
+            timestamp=request.headers.get("X-Timestamp", ""),
+            nonce=request.headers.get("X-Nonce", ""),
+            signature=request.headers.get("X-Signature", ""),
+            body=await request.body(),
+            now=signing.utc_now(),
+            window_seconds=settings.device_signature_window_seconds,
+            nonce_ttl_seconds=settings.device_nonce_ttl_seconds,
+        )
+    except SignatureError as exc:
+        await reject_signature_failure(
+            session,
+            user_id=user.id,
+            target_device_id=device.id,
+            ip=ip,
+            error=exc,
+        )
+
+    device.last_seen_at = signing.utc_now()
+    await session.commit()
+    return device

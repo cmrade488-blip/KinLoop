@@ -1,0 +1,43 @@
+{
+  "algorithm": "ECDSA P-256 (secp256r1) with SHA-256, signature in DER encoding",
+  "signatureEncoding": "base64",
+  "publicKeyEncoding": "base64 of the DER SubjectPublicKeyInfo",
+  "canonicalString": "UTF-8, newline (\\n) separated: METHOD / PATH_WITH_QUERY / X-Timestamp / X-Nonce / SHA256_HEX(body)",
+  "publicKeyBase64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDlJB1sDpg6TtyfJI3aku7FBopKhEmdQEMER5J4wlCRa38uRO5WUJyfcEa0rod9wOVvhmpGSHRj+NAEm89B18zg==",
+  "note": "Verification-only vectors: the private key is intentionally not included.",
+  "vectors": [
+    {
+      "name": "patch with json body",
+      "method": "PATCH",
+      "pathWithQuery": "/api/v1/devices/3f1d2a4c-8e6b-4a5f-9c3d-1b2e3f4a5b6c",
+      "timestamp": "1766012345",
+      "nonce": "bm9uY2UtdmVjdG9yLWRhdGEtMTY",
+      "body": "{\"name\":\"Pixel 9\"}",
+      "bodySha256": "535bc6002e4d67d0f85808ec1e150c386e2445bc599802ac969e32ff44af3065",
+      "canonicalString": "PATCH\n/api/v1/devices/3f1d2a4c-8e6b-4a5f-9c3d-1b2e3f4a5b6c\n1766012345\nbm9uY2UtdmVjdG9yLWRhdGEtMTY\n535bc6002e4d67d0f85808ec1e150c386e2445bc599802ac969e32ff44af3065",
+      "signatureBase64": "MEYCIQCWZJNhEVT8Gh5Pxnt0Ky7BgMo8BIXH8usR+BxuVI0hpQIhAOF7Gmyw/A0JJd+TPN4M5DzIaK+JaGwAmGfOEsv73EIQ"
+    },
+    {
+      "name": "post registration with empty body",
+      "method": "POST",
+      "pathWithQuery": "/api/v1/devices",
+      "timestamp": "1766012399",
+      "nonce": "YW5vdGhlci1yYW5kb20tbm9uY2UtMTY",
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonicalString": "POST\n/api/v1/devices\n1766012399\nYW5vdGhlci1yYW5kb20tbm9uY2UtMTY\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signatureBase64": "MEYCIQDZBU+vaZKFFSuJJpmY8/goYAILWhmoqn2UHQmcqfP2zQIhAPepb9YaJnTP0SKJ5DpbwOpv4PVpkP1ShIbUqvnapdj2"
+    },
+    {
+      "name": "get with query string",
+      "method": "GET",
+      "pathWithQuery": "/api/v1/devices?limit=10",
+      "timestamp": "1766012455",
+      "nonce": "cXVlcnktbm9uY2UtMTYtcmFuZG9t",
+      "body": "",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "canonicalString": "GET\n/api/v1/devices?limit=10\n1766012455\ncXVlcnktbm9uY2UtMTYtcmFuZG9t\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signatureBase64": "MEUCIQDvMCu+LHAvguaS4DM/Nn6UBuLySyLPIBSGw6yCLoJHtAIgO677r2Z4vQITRe4XoDyIpWr2x6MOaRyecPVYT+xFba8="
+    }
+  ]
+}

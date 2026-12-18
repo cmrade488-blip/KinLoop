@@ -1,5 +1,7 @@
 """Request and response bodies for /api/v1/auth."""
 
+import uuid
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -37,6 +39,9 @@ class VerifyRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    # Optional: links the issued refresh tokens to this device so revoking the
+    # device can revoke them. Ignored when it does not match an owned, live device.
+    device_id: uuid.UUID | None = None
 
 
 class RefreshRequest(BaseModel):

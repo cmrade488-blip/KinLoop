@@ -55,3 +55,26 @@ Details:
   rotated on every refresh; reuse of a spent token revokes its `family_id`.
 - Verification code: 6 digits, SHA-256 at rest, 10 minute lifetime, 5 attempts,
   single use. Signup never reveals whether an address already exists.
+- `POST /auth/login` accepts an optional `device_id`; when it matches an owned,
+  non-revoked device the issued refresh tokens are linked to it, so revoking the
+  device revokes those tokens.
+
+## Devices (implemented, M1 slice 2)
+
+`POST /devices` and `PATCH /devices/{id}` must be signed by the device key
+(`X-Device-Id`, `X-Timestamp`, `X-Nonce`, `X-Signature`; scheme in
+`docs/security/device-identity.md`). `GET /devices` and `DELETE /devices/{id}`
+only need the bearer token. Errors: `401 invalid_device_signature`,
+`403 device_revoked`, `404 device_not_found` (also for another user's device),
+`409 device_conflict`.
+
+| Endpoint | Success | Notes |
+|---|---|---|
+| `POST /devices` | `201` new device, `200` on an idempotent retry | Body `{device_id,name,public_key,platform,app_version,fcm_token?}` + `Idempotency-Key` header (honoured for 24 h). The proof must be signed by the body's public key. |
+| `GET /devices` | `200 {"devices":[...]}` | Only the caller's devices. |
+| `PATCH /devices/{id}` | `200` updated device | Signed request required; owner only. Partial body: `name`, `fcm_token`, `app_version`. |
+| `DELETE /devices/{id}` | `200` revoked device | Owner only, idempotent. Sets `revoked_at` and revokes every refresh token issued for the device. |
+
+Register, revoke and every failed signature attempt are written to `audit_logs`
+(`device.register`, `device.revoke`, `device.sign_failed`) with actor, target and
+IP - never request bodies or key material.

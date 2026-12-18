@@ -45,6 +45,11 @@ class Settings(BaseSettings):
     rate_limit_verify_email: int = 15
     rate_limit_refresh_ip: int = 60
 
+    # Device request signing (M1 slice 2)
+    device_signature_window_seconds: int = 300  # X-Timestamp must be within +/- this
+    device_nonce_ttl_seconds: int = 600  # replay window for X-Nonce (Redis SET NX)
+    idempotency_ttl_seconds: int = 86400  # how long an Idempotency-Key maps to its device
+
     fcm_credentials_path: str = "./secrets/fcm.json"
     update_manifest_dir: str = "./releases"
     location_retention_days: int = 30

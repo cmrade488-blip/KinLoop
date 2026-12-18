@@ -8,7 +8,9 @@
 
 ## Transport
 
-TLS 1.2+ with certificate pinning (pin set with a backup pin).
+TLS 1.2+ with certificate pinning (pin set with a backup pin). How pins are
+configured, and why release builds fail closed without them:
+`docs/security/certificate-pinning.md`.
 
 ## Tokens
 

@@ -48,6 +48,20 @@ body (proof of possession): a registration the new key did not sign is rejected.
 Test vectors both ends must reproduce: `shared/contracts/signing-vectors.json`
 (verification only - the private key is never included).
 
+## Client implementation (M1 slice 3)
+
+- `com.kinloop.core.security.KeystoreDeviceIdentity` generates the UUID once
+  (persisted in app storage) and the ECDSA P-256 key pair in the Android
+  Keystore: StrongBox is requested first on API 28+, falling back to TEE. Which
+  hardware was used is logged at INFO at generation time, never any key material.
+- `com.kinloop.core.network.DeviceSignatureInterceptor` builds the signed string
+  over the exact body bytes that go on the wire and sets all four headers;
+  `com.kinloop.core.security.SigningString` is the single canonical-string
+  builder, locked to the contract by `SigningStringTest` (JVM) against
+  `shared/contracts/signing-vectors.json`.
+- `com.kinloop.core.network.TokenAuthenticator` refreshes the access token once
+  on 401 (single in-flight refresh) and logs out when the refresh fails.
+
 ## Reinstall or new phone
 
 Log in again, a new Device row is created, the owner can revoke the old one from any device or the web dashboard.
